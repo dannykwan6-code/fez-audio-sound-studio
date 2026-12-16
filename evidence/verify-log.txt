@@ -1,0 +1,34 @@
+PASS  starter library loads bundled samples — 15 clips
+PASS  library grid renders all clips — 15 cards
+PASS  AudioContext running — running
+PASS  import WAV via file input — clips=16, selected="fixture-import-tone"
+PASS  unsupported .txt import rejected, library unchanged — fixture-not-audio.txt: Unsupported file type ".txt". Supported: WAV, MP3, OGG, FLAC (brows
+PASS  preview playing, playhead advancing — pos=0.73s
+PASS  analyser RMS > 0 (signal path proof) — master RMS=0.0713
+PASS  pause holds playhead — 0.80s → 0.80s
+PASS  search filters clips — "sword" → 1 card(s)
+PASS  editor shows processing parameters + export info — Original | skill-charge.wav · 0:00.90 · 44100 Hz · 1 ch · 77.6 KB
+PASS  editor AFTER preview audible (RMS>0) — RMS=0.0853
+PASS  processed WAV exported as new file (RIFF header, sane size) — skill-charge-processed.wav 39688 bytes
+PASS  assign clip to event via UI — ["sample-knockdown-thud"]
+PASS  trigger hit_confirmed plays assigned clip
+PASS  event audio reaches sfx channel analyser — sfx peak RMS=0.4733
+PASS  cooldown blocks rapid retrigger (logged)
+PASS  event sequence simulation runs
+PASS  spatial source added (looping PannerNode) — 1 source(s)
+PASS  spatial source audible on environment channel — RMS=0.0127
+PASS  source hard-left → pan ≈ -1 — pan=-1.000 dist=10.0m
+PASS  source hard-right → pan ≈ +1 (sign flips) — pan=1.000
+PASS  distance attenuation: full at ref, quieter far away — near gain=1.000 far gain=0.100
+PASS  mixer multi-preview: channels sounding together — master RMS=0.1295 music=0.1039
+PASS  mute sfx → effective gain 0.00 — effective 0.00× (-∞ dB)
+PASS  solo UI silences sfx, keeps ui — ui="effective 0.90× (-0.9 dB)" sfx="effective 0.00× (-∞ dB)"
+PASS  manifest exported (clips+15 events+mixer+spatial) — 16 clips, 15 events
+PASS  manifest re-import restores exported state (round-trip) — exported=5000 mutated=123 restored=5000
+PASS  import status reported — Imported exported-manifest.json: 16 clips, 15 events, mixer + spatial applied.
+PASS  invalid manifest REJECTED with reasons, nothing applied — Import REJECTED (fixture-broken-manifest.json) — nothing was applied: | • Unsupported manifest version 99 (expected 1)
+PASS  standalone file:// loads with starter library — 15 clips
+PASS  standalone file:// zero console errors — none
+PASS  zero console errors (main app) — none
+
+Browser verification: 32 passed, 0 failed, 32 total

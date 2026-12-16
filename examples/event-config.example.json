@@ -1,0 +1,164 @@
+{
+  "format": "muse11-event-config",
+  "version": 1,
+  "note": "Audio presentation events only. Never use to drive damage, hit detection, or combat outcomes.",
+  "events": [
+    {
+      "event": "character_idle",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_walk",
+      "clipIds": [
+        "sample-footstep"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.08,
+      "cooldownMs": 220,
+      "channel": "character"
+    },
+    {
+      "event": "character_attack",
+      "clipIds": [
+        "sample-voice-attack"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.05,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_start",
+      "clipIds": [
+        "sample-skill-charge"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "attack_active",
+      "clipIds": [
+        "sample-sword-swing"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.06,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "hit_confirmed",
+      "clipIds": [
+        "sample-hit-impact"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.07,
+      "cooldownMs": 90,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_recovery",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_finished",
+      "clipIds": [
+        "sample-skill-cast"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "character_hurt",
+      "clipIds": [
+        "sample-voice-hurt"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.06,
+      "cooldownMs": 300,
+      "channel": "character"
+    },
+    {
+      "event": "character_knockdown",
+      "clipIds": [
+        "sample-knockdown-thud"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_getup",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_death",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "ui_click",
+      "clipIds": [
+        "sample-ui-click"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "ui"
+    },
+    {
+      "event": "match_start",
+      "clipIds": [
+        "sample-match-start"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "ui"
+    },
+    {
+      "event": "match_end",
+      "clipIds": [
+        "sample-ui-confirm"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "ui"
+    }
+  ]
+}

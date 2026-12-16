@@ -1,0 +1,5 @@
+node_modules/
+dist/
+scripts/.synth-bundle.mjs
+*.log
+scripts/.bundle/

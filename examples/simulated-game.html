@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MUSE-11 library example — simulated game</title>
+<style>
+  body { background:#0b1017; color:#e2e8f0; font-family:system-ui,sans-serif; margin:32px; }
+  button { background:#0369a1; color:#fff; border:1px solid #38bdf8; border-radius:8px; padding:10px 18px; margin:0 8px 12px 0; font-size:15px; cursor:pointer; min-width:0; }
+  #log { background:#0a111c; border:1px solid #24334a; border-radius:10px; padding:14px; height:320px; overflow-y:auto; font-family:ui-monospace,monospace; font-size:13px; }
+  .hint { color:#94a3b8; max-width:720px; }
+</style>
+</head>
+<body>
+<h1>Simulated game → MUSE-11 audio library</h1>
+<p class="hint">This page uses only <code>src/lib</code> (no studio UI). The fake game decides hits and damage;
+audio merely reacts to events. Presentation only — audio never controls combat outcomes.</p>
+<div>
+  <button id="btn-start">Match start</button>
+  <button id="btn-walk">Walk (4 steps)</button>
+  <button id="btn-attack">Attack</button>
+  <button id="btn-hurt">Take damage</button>
+</div>
+<div id="log"></div>
+<script>
+"use strict";
+(() => {
+  // src/lib/types.ts
+  var GAME_EVENTS = [
+    "character_idle",
+    "character_walk",
+    "character_attack",
+    "skill_start",
+    "attack_active",
+    "hit_confirmed",
+    "skill_recovery",
+    "skill_finished",
+    "character_hurt",
+    "character_knockdown",
+    "character_getup",
+    "character_death",
+    "ui_click",
+    "match_start",
+    "match_end"
+  ];
+  var MIXER_CHANNELS = ["master", "music", "sfx", "character", "environment", "ui"];
+  var EVENT_TO_CHANNEL = {
+    character_idle: "character",
+    character_walk: "character",
+    character_attack: "sfx",
+    skill_start: "sfx",
+    attack_active: "sfx",
+    hit_confirmed: "sfx",
+    skill_recovery: "sfx",
+    skill_finished: "sfx",
+    character_hurt: "character",
+    character_knockdown: "character",
+    character_getup: "character",
+    character_death: "character",
+    ui_click: "ui",
+    match_start: "ui",
+    match_end: "ui"
+  };
+  function defaultEventAssignment(event) {
+    return {
+      event,
+      clipIds: [],
+      volume: 1,
+      pitch: 1,
+      pitchVariation: 0,
+      cooldownMs: 0,
+      channel: EVENT_TO_CHANNEL[event]
+    };
+  }
+  function defaultMixerState() {
+    const ch = () => ({ volume: 0.9, muted: false, solo: false });
+    return { master: { volume: 1, muted: false, solo: false }, music: ch(), sfx: ch(), character: ch(), environment: ch(), ui: ch() };
+  }
+
+  // src/lib/audio-math.ts
+  function clamp(v, min, max) {
+    if (!Number.isFinite(v)) return min;
+    return Math.min(max, Math.max(min, v));
+  }
+  function cooldownAllows(lastTriggerMs, nowMs, cooldownMs) {
+    if (cooldownMs <= 0) return true;
+    if (lastTriggerMs === null) return true;
+    return nowMs - lastTriggerMs >= cooldownMs;
+  }
+  function variedPitch(basePitch, variation, rand) {
+    const v = clamp(variation, 0, 0.5);
+    const factor = 1 + (clamp(rand, 0, 1) * 2 - 1) * v;
+    return clamp(basePitch * factor, 0.05, 8);
+  }
+
+  // src/lib/mixer.ts
+  function anySolo(state) {
+    return MIXER_CHANNELS.some((c) => c !== "master" && state[c].solo);
+  }
+  function channelNodeGain(state, channel) {
+    const ch = state[channel];
+    if (ch.muted) return 0;
+    if (anySolo(state) && !ch.solo) return 0;
+    return clamp(ch.volume, 0, 1.5);
+  }
+  function masterNodeGain(state) {
+    return state.master.muted ? 0 : clamp(state.master.volume, 0, 1.5);
+  }
+
+  // src/lib/event-engine.ts
+  var AudioEventEngine = class {
+    assignments = /* @__PURE__ */ new Map();
+    lastTriggerMs = /* @__PURE__ */ new Map();
+    player;
+    now;
+    random;
+    /** Optional observer (UI log, analytics). Receives every trigger result. */
+    onTrigger = null;
+    constructor(options) {
+      this.player = options.player;
+      this.now = options.now ?? (() => performance.now());
+      this.random = options.random ?? Math.random;
+      for (const event of GAME_EVENTS) this.assignments.set(event, defaultEventAssignment(event));
+    }
+    getAssignment(event) {
+      return { ...this.assignments.get(event), clipIds: [...this.assignments.get(event).clipIds] };
+    }
+    getAllAssignments() {
+      return GAME_EVENTS.map((e) => this.getAssignment(e));
+    }
+    setAssignment(assignment) {
+      this.assignments.set(assignment.event, {
+        ...assignment,
+        clipIds: [...assignment.clipIds],
+        volume: clamp(assignment.volume, 0, 2),
+        pitch: clamp(assignment.pitch, 0.25, 4),
+        pitchVariation: clamp(assignment.pitchVariation, 0, 0.5),
+        cooldownMs: clamp(assignment.cooldownMs, 0, 6e4)
+      });
+    }
+    assignClip(event, clipId) {
+      const a = this.assignments.get(event);
+      if (!a.clipIds.includes(clipId)) a.clipIds.push(clipId);
+    }
+    unassignClip(event, clipId) {
+      const a = this.assignments.get(event);
+      a.clipIds = a.clipIds.filter((id) => id !== clipId);
+    }
+    /** Remove a clip from every event (e.g. clip deleted from library). */
+    removeClipEverywhere(clipId) {
+      for (const event of GAME_EVENTS) this.unassignClip(event, clipId);
+    }
+    resetCooldowns() {
+      this.lastTriggerMs.clear();
+    }
+    /**
+     * Fire a game event. Returns what happened; never throws for missing
+     * clips or cooldown — those are normal presentation outcomes.
+     */
+    trigger(event) {
+      const a = this.assignments.get(event);
+      let result;
+      if (a.clipIds.length === 0) {
+        result = { status: "no-clips", event };
+      } else {
+        const now = this.now();
+        const last = this.lastTriggerMs.get(event) ?? null;
+        if (!cooldownAllows(last, now, a.cooldownMs)) {
+          result = { status: "blocked-cooldown", event, remainingMs: a.cooldownMs - (now - (last ?? now)) };
+        } else {
+          const clipId = a.clipIds[Math.floor(this.random() * a.clipIds.length)] ?? a.clipIds[0];
+          const pitch = variedPitch(a.pitch, a.pitchVariation, this.random());
+          this.lastTriggerMs.set(event, now);
+          this.player.play({ clipId, event, volume: a.volume, pitch, channel: a.channel });
+          result = { status: "played", event, clipId, volume: a.volume, pitch, channel: a.channel };
+        }
+      }
+      this.onTrigger?.(result);
+      return result;
+    }
+  };
+
+  // src/lib/synth.ts
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = a + 1831565813 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var TAU = Math.PI * 2;
+  function make(durationSec, sr, fn) {
+    const n = Math.round(durationSec * sr);
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] = Math.max(-1, Math.min(1, fn(i / sr, i)));
+    return out;
+  }
+  function noiseSweep(sr, dur, seed, f0, f1, env) {
+    const rand = rng(seed);
+    const n = Math.round(dur * sr);
+    const out = new Float32Array(n);
+    let lp = 0;
+    let hpPrevIn = 0;
+    let hpPrevOut = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      const x = t / dur;
+      const freq = f0 * Math.pow(f1 / f0, x);
+      const alpha = 1 - Math.exp(-TAU * freq / sr);
+      const white = rand() * 2 - 1;
+      lp += alpha * (white - lp);
+      const hp = 0.98 * (hpPrevOut + lp - hpPrevIn);
+      hpPrevIn = lp;
+      hpPrevOut = hp;
+      out[i] = Math.tanh(hp * env(x) * 2.4);
+    }
+    return out;
+  }
+  function thump(sr, dur, f0, f1, decay, noiseAmt, seed) {
+    const rand = rng(seed);
+    let phase = 0;
+    let lp = 0;
+    return make(dur, sr, (t) => {
+      const f = f0 * Math.pow(f1 / f0, Math.min(1, t / (dur * 0.6)));
+      phase += TAU * f / sr;
+      const env = Math.exp(-t * decay);
+      const white = rand() * 2 - 1;
+      lp += 0.25 * (white - lp);
+      return Math.sin(phase) * env * 0.9 + lp * noiseAmt * Math.exp(-t * decay * 2.2);
+    });
+  }
+  function toneBurst(sr, dur, notes) {
+    return make(dur, sr, (t) => {
+      let s = 0;
+      for (const note of notes) {
+        const lt = t - note.at;
+        if (lt < 0 || lt > note.len) continue;
+        const env = Math.min(1, lt / 8e-3) * Math.exp(-lt * 6);
+        s += (Math.sin(TAU * note.freq * lt) + 0.35 * Math.sin(TAU * note.freq * 2 * lt)) * env * note.gain;
+      }
+      return s;
+    });
+  }
+  function voiceBlip(sr, dur, f0, f1) {
+    let phase = 0;
+    let r1 = 0;
+    let r2 = 0;
+    return make(dur, sr, (t) => {
+      const x = t / dur;
+      const f = f0 + (f1 - f0) * x;
+      phase += f / sr;
+      const saw = 2 * (phase - Math.floor(phase + 0.5));
+      const a1 = 1 - Math.exp(-TAU * 700 / sr);
+      const a2 = 1 - Math.exp(-TAU * 1150 / sr);
+      r1 += a1 * (saw - r1);
+      r2 += a2 * (r1 - r2);
+      const env = Math.min(1, t / 0.02) * Math.pow(1 - x, 1.4);
+      return r2 * env * 1.5;
+    });
+  }
+  var SAMPLE_DEFS = [
+    {
+      id: "sample-sword-swing",
+      name: "Sword Swing",
+      category: "weapon-attacks",
+      tags: ["sword", "whoosh", "melee"],
+      durationSec: 0.45,
+      loopable: false,
+      synth: (sr) => noiseSweep(sr, 0.45, 101, 3800, 700, (x) => Math.sin(Math.PI * Math.pow(x, 0.8)) ** 1.5)
+    },
+    {
+      id: "sample-heavy-swing",
+      name: "Heavy Weapon Swing",
+      category: "weapon-attacks",
+      tags: ["axe", "heavy", "whoosh"],
+      durationSec: 0.7,
+      loopable: false,
+      synth: (sr) => noiseSweep(sr, 0.7, 102, 2200, 380, (x) => Math.sin(Math.PI * Math.pow(x, 0.7)) ** 1.3)
+    },
+    {
+      id: "sample-hit-impact",
+      name: "Hit Impact",
+      category: "hit-impacts",
+      tags: ["hit", "thump", "melee"],
+      durationSec: 0.35,
+      loopable: false,
+      synth: (sr) => thump(sr, 0.35, 160, 55, 14, 0.7, 201)
+    },
+    {
+      id: "sample-hit-critical",
+      name: "Critical Hit Ring",
+      category: "hit-impacts",
+      tags: ["critical", "metal", "ring"],
+      durationSec: 0.6,
+      loopable: false,
+      synth: (sr) => {
+        const base = thump(sr, 0.6, 190, 60, 10, 0.5, 202);
+        const ring = make(0.6, sr, (t) => (Math.sin(TAU * 2637 * t) * 0.22 + Math.sin(TAU * 3951 * t) * 0.13 + Math.sin(TAU * 5274 * t) * 0.07) * Math.exp(-t * 7) * Math.min(1, t / 4e-3));
+        for (let i = 0; i < base.length; i++) base[i] = Math.max(-1, Math.min(1, (base[i] ?? 0) + (ring[i] ?? 0)));
+        return base;
+      }
+    },
+    {
+      id: "sample-knockdown-thud",
+      name: "Knockdown Thud",
+      category: "hit-impacts",
+      tags: ["knockdown", "fall", "ground"],
+      durationSec: 0.65,
+      loopable: false,
+      synth: (sr) => thump(sr, 0.65, 110, 38, 8, 0.9, 203)
+    },
+    {
+      id: "sample-skill-charge",
+      name: "Skill Charge",
+      category: "skill-effects",
+      tags: ["charge", "rising", "magic"],
+      durationSec: 0.9,
+      loopable: false,
+      synth: (sr) => {
+        let phase = 0;
+        return make(0.9, sr, (t) => {
+          const x = t / 0.9;
+          const f = 220 * Math.pow(4, x);
+          phase += TAU * f / sr;
+          const trem = 0.75 + 0.25 * Math.sin(TAU * (6 + 14 * x) * t);
+          return (Math.sin(phase) * 0.5 + Math.sin(phase * 2.01) * 0.18) * trem * Math.pow(x, 1.2) * 0.8;
+        });
+      }
+    },
+    {
+      id: "sample-skill-cast",
+      name: "Skill Cast Burst",
+      category: "skill-effects",
+      tags: ["cast", "burst", "magic"],
+      durationSec: 0.8,
+      loopable: false,
+      synth: (sr) => {
+        const sweep = noiseSweep(sr, 0.8, 301, 600, 5200, (x) => Math.pow(1 - x, 1.6) * Math.min(1, x / 0.06));
+        const shimmer = toneBurst(sr, 0.8, [
+          { at: 0.02, freq: 1318, len: 0.5, gain: 0.16 },
+          { at: 0.1, freq: 1760, len: 0.5, gain: 0.14 },
+          { at: 0.2, freq: 2637, len: 0.45, gain: 0.1 }
+        ]);
+        for (let i = 0; i < sweep.length; i++) sweep[i] = Math.max(-1, Math.min(1, (sweep[i] ?? 0) * 0.8 + (shimmer[i] ?? 0)));
+        return sweep;
+      }
+    },
+    {
+      id: "sample-voice-attack",
+      name: "Attack Shout (abstract)",
+      category: "character-voices",
+      tags: ["voice", "shout", "attack"],
+      durationSec: 0.38,
+      loopable: false,
+      synth: (sr) => voiceBlip(sr, 0.38, 240, 150)
+    },
+    {
+      id: "sample-voice-hurt",
+      name: "Hurt Grunt (abstract)",
+      category: "character-voices",
+      tags: ["voice", "hurt", "grunt"],
+      durationSec: 0.3,
+      loopable: false,
+      synth: (sr) => voiceBlip(sr, 0.3, 190, 110)
+    },
+    {
+      id: "sample-footstep",
+      name: "Footstep (dirt)",
+      category: "movement-footsteps",
+      tags: ["step", "walk", "dirt"],
+      durationSec: 0.18,
+      loopable: false,
+      synth: (sr) => thump(sr, 0.18, 95, 55, 26, 1.1, 401)
+    },
+    {
+      id: "sample-ui-click",
+      name: "UI Click",
+      category: "ui-sounds",
+      tags: ["ui", "click", "button"],
+      durationSec: 0.09,
+      loopable: false,
+      synth: (sr) => toneBurst(sr, 0.09, [{ at: 0, freq: 1900, len: 0.09, gain: 0.5 }])
+    },
+    {
+      id: "sample-ui-confirm",
+      name: "UI Confirm",
+      category: "ui-sounds",
+      tags: ["ui", "confirm", "accept"],
+      durationSec: 0.35,
+      loopable: false,
+      synth: (sr) => toneBurst(sr, 0.35, [
+        { at: 0, freq: 880, len: 0.2, gain: 0.4 },
+        { at: 0.09, freq: 1318, len: 0.26, gain: 0.4 }
+      ])
+    },
+    {
+      id: "sample-match-start",
+      name: "Match Start Sting",
+      category: "ui-sounds",
+      tags: ["match", "start", "sting"],
+      durationSec: 1.2,
+      loopable: false,
+      synth: (sr) => toneBurst(sr, 1.2, [
+        { at: 0, freq: 523, len: 0.5, gain: 0.35 },
+        { at: 0.16, freq: 659, len: 0.5, gain: 0.35 },
+        { at: 0.32, freq: 784, len: 0.6, gain: 0.38 },
+        { at: 0.48, freq: 1046, len: 0.72, gain: 0.42 }
+      ])
+    },
+    {
+      id: "sample-ambient-wind",
+      name: "Ambient Wind Loop",
+      category: "environment",
+      tags: ["wind", "ambient", "loop"],
+      durationSec: 3.75,
+      loopable: true,
+      // 4s generated, 0.25s seam crossfade trimmed
+      synth: (sr) => {
+        const rand = rng(501);
+        const n = Math.round(4 * sr);
+        const raw = new Float32Array(n);
+        let lp = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / sr;
+          const cutoff = 380 + 260 * Math.sin(TAU * t / 4) + 120 * Math.sin(TAU * t / 1.333);
+          const alpha = 1 - Math.exp(-TAU * Math.max(60, cutoff) / sr);
+          lp += alpha * (rand() * 2 - 1 - lp);
+          raw[i] = lp * (0.55 + 0.3 * Math.sin(TAU * t / 4 + 1.2));
+        }
+        const fade = Math.round(0.25 * sr);
+        for (let i = 0; i < fade; i++) {
+          const w = i / fade;
+          raw[i] = (raw[i] ?? 0) * w + (raw[n - fade + i] ?? 0) * (1 - w);
+        }
+        return raw.slice(0, n - fade);
+      }
+    },
+    {
+      id: "sample-music-loop",
+      name: "Menu Music Loop (pentatonic)",
+      category: "background-music",
+      tags: ["music", "menu", "loop"],
+      durationSec: 8,
+      loopable: true,
+      synth: (sr) => {
+        const scale = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
+        const pattern = [0, 2, 4, 5, 4, 2, 3, 2, 0, 2, 4, 6, 5, 4, 3, 2];
+        const notes = pattern.map((idx, i) => ({
+          at: i * 0.5,
+          freq: scale[idx],
+          len: 0.9,
+          gain: 0.3
+        }));
+        const plucks = toneBurst(sr, 8, notes);
+        const pad = make(8, sr, (t) => {
+          const chord = t < 4 ? [110, 164.81, 220] : [98, 146.83, 196];
+          const env = Math.min(1, Math.min(t % 4, 4 - t % 4) / 0.8);
+          return chord.reduce((s, f) => s + Math.sin(TAU * f * t), 0) * 0.055 * env;
+        });
+        for (let i = 0; i < plucks.length; i++) plucks[i] = Math.max(-1, Math.min(1, (plucks[i] ?? 0) + (pad[i] ?? 0)));
+        return plucks;
+      }
+    }
+  ];
+  var SAMPLE_RATE = 44100;
+
+  // src/lib/player.ts
+  var AudioEngine = class {
+    ctx;
+    buffers = /* @__PURE__ */ new Map();
+    channelGains = /* @__PURE__ */ new Map();
+    channelAnalysers = /* @__PURE__ */ new Map();
+    masterGain;
+    masterAnalyser;
+    mixerState = defaultMixerState();
+    // Preview transport state
+    previewSource = null;
+    previewGain = null;
+    previewClipId = null;
+    previewStartedAtCtx = 0;
+    previewOffsetSec = 0;
+    previewOpts = null;
+    previewPlaying = false;
+    onPreviewEnded = null;
+    constructor() {
+      this.ctx = new AudioContext({ latencyHint: "interactive" });
+      this.masterGain = this.ctx.createGain();
+      this.masterAnalyser = this.ctx.createAnalyser();
+      this.masterAnalyser.fftSize = 2048;
+      this.masterGain.connect(this.masterAnalyser);
+      this.masterAnalyser.connect(this.ctx.destination);
+      for (const ch of MIXER_CHANNELS) {
+        if (ch === "master") continue;
+        const gain = this.ctx.createGain();
+        const analyser = this.ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        gain.connect(analyser);
+        analyser.connect(this.masterGain);
+        this.channelGains.set(ch, gain);
+        this.channelAnalysers.set(ch, analyser);
+      }
+      this.applyMixer(this.mixerState);
+    }
+    async resume() {
+      if (this.ctx.state !== "running") await this.ctx.resume();
+    }
+    get contextState() {
+      return this.ctx.state;
+    }
+    // ---- clip registry ----
+    registerBuffer(clipId, buffer) {
+      this.buffers.set(clipId, buffer);
+    }
+    getBuffer(clipId) {
+      return this.buffers.get(clipId);
+    }
+    hasClip(clipId) {
+      return this.buffers.has(clipId);
+    }
+    removeClip(clipId) {
+      this.buffers.delete(clipId);
+      if (this.previewClipId === clipId) this.stopPreview();
+    }
+    /** Decode an imported file. Throws with the browser's reason on failure. */
+    async decodeFile(data) {
+      return this.ctx.decodeAudioData(data.slice(0));
+    }
+    bufferFromPcm(channels, sampleRate) {
+      const frames = channels[0]?.length ?? 0;
+      const buffer = this.ctx.createBuffer(Math.max(1, channels.length), Math.max(1, frames), sampleRate);
+      channels.forEach((ch, i) => buffer.copyToChannel(ch, i));
+      return buffer;
+    }
+    // ---- mixer ----
+    applyMixer(state) {
+      this.mixerState = state;
+      const t = this.ctx.currentTime;
+      this.masterGain.gain.setTargetAtTime(masterNodeGain(state), t, 0.02);
+      for (const [ch, gain] of this.channelGains) {
+        gain.gain.setTargetAtTime(channelNodeGain(state, ch), t, 0.02);
+      }
+    }
+    channelInput(channel) {
+      return this.channelGains.get(channel);
+    }
+    /** Current RMS level 0..~1 at a channel analyser (or master). */
+    level(channel) {
+      const analyser = channel === "master" ? this.masterAnalyser : this.channelAnalysers.get(channel);
+      const data = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum += (data[i] ?? 0) ** 2;
+      return Math.sqrt(sum / data.length);
+    }
+    // ---- one-shot event playback (ClipPlayer interface) ----
+    play(req) {
+      const buffer = this.buffers.get(req.clipId);
+      if (!buffer) return;
+      void this.resume();
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = clamp(req.pitch, 0.05, 8);
+      const gain = this.ctx.createGain();
+      gain.gain.value = clamp(req.volume, 0, 2);
+      source.connect(gain);
+      gain.connect(this.channelInput(req.channel));
+      source.start();
+    }
+    /** Play a clip once at given volume/pitch on a channel (mixer multi-preview). */
+    playOnce(clipId, volume, pitch, channel) {
+      if (!this.buffers.has(clipId)) return false;
+      this.play({ clipId, event: "ui_click", volume, pitch, channel });
+      return true;
+    }
+    // ---- preview transport ----
+    get previewClip() {
+      return this.previewClipId;
+    }
+    previewPositionSec() {
+      if (!this.previewClipId || !this.previewOpts) return 0;
+      if (!this.previewPlaying) return this.previewOffsetSec;
+      const buffer = this.buffers.get(this.previewClipId);
+      if (!buffer) return 0;
+      const trimStart = this.previewOpts.trimStartSec ?? 0;
+      const trimEnd = this.previewOpts.trimEndSec ?? buffer.duration;
+      const elapsed = (this.ctx.currentTime - this.previewStartedAtCtx) * this.previewOpts.rate;
+      let pos = this.previewOffsetSec + elapsed;
+      if (this.previewOpts.loop) {
+        const loopStart = Math.max(trimStart, this.previewOpts.loopStartSec);
+        const loopEnd = Math.min(trimEnd, this.previewOpts.loopEndSec);
+        if (loopEnd > loopStart && pos >= loopEnd) {
+          pos = loopStart + (pos - loopStart) % (loopEnd - loopStart);
+        }
+      }
+      return clamp(pos, 0, buffer.duration);
+    }
+    startPreview(clipId, opts, offsetSec = 0) {
+      const buffer = this.buffers.get(clipId);
+      if (!buffer) return false;
+      void this.resume();
+      this.stopPreviewSource();
+      const trimStart = clamp(opts.trimStartSec ?? 0, 0, buffer.duration);
+      const trimEnd = clamp(opts.trimEndSec ?? buffer.duration, trimStart, buffer.duration);
+      const startAt = clamp(offsetSec, trimStart, Math.max(trimStart, trimEnd - 0.01));
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = clamp(opts.rate, 0.1, 4);
+      if (opts.loop) {
+        source.loop = true;
+        source.loopStart = clamp(Math.max(trimStart, opts.loopStartSec), 0, buffer.duration);
+        source.loopEnd = clamp(Math.min(trimEnd, opts.loopEndSec), source.loopStart, buffer.duration);
+      }
+      const gain = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      const fadeIn = opts.fadeInSec ?? 0;
+      const fadeOut = opts.fadeOutSec ?? 0;
+      const regionDur = (trimEnd - startAt) / clamp(opts.rate, 0.1, 4);
+      if (fadeIn > 0 && startAt <= trimStart + 1e-3) {
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(opts.volume, now + fadeIn / clamp(opts.rate, 0.1, 4));
+      } else {
+        gain.gain.setValueAtTime(opts.volume, now);
+      }
+      if (fadeOut > 0 && !opts.loop) {
+        const fadeStart = now + Math.max(0, regionDur - fadeOut / clamp(opts.rate, 0.1, 4));
+        gain.gain.setValueAtTime(opts.volume, fadeStart);
+        gain.gain.linearRampToValueAtTime(0, now + regionDur);
+      }
+      source.connect(gain);
+      gain.connect(this.channelInput(opts.channel));
+      source.onended = () => {
+        if (this.previewSource === source && !opts.loop) {
+          this.previewPlaying = false;
+          this.previewOffsetSec = trimEnd;
+          this.previewSource = null;
+          this.onPreviewEnded?.();
+        }
+      };
+      if (opts.loop) source.start(0, startAt);
+      else source.start(0, startAt, Math.max(0.01, trimEnd - startAt));
+      this.previewSource = source;
+      this.previewGain = gain;
+      this.previewClipId = clipId;
+      this.previewOpts = { ...opts };
+      this.previewStartedAtCtx = this.ctx.currentTime;
+      this.previewOffsetSec = startAt;
+      this.previewPlaying = true;
+      return true;
+    }
+    pausePreview() {
+      if (!this.previewPlaying) return;
+      this.previewOffsetSec = this.previewPositionSec();
+      this.stopPreviewSource();
+      this.previewPlaying = false;
+    }
+    resumePreview() {
+      if (!this.previewClipId || !this.previewOpts) return false;
+      return this.startPreview(this.previewClipId, this.previewOpts, this.previewOffsetSec);
+    }
+    seekPreview(positionSec) {
+      if (!this.previewClipId || !this.previewOpts) return;
+      const wasPlaying = this.previewPlaying;
+      this.stopPreviewSource();
+      this.previewPlaying = false;
+      this.previewOffsetSec = positionSec;
+      if (wasPlaying) this.startPreview(this.previewClipId, this.previewOpts, positionSec);
+    }
+    stopPreview() {
+      this.stopPreviewSource();
+      this.previewPlaying = false;
+      this.previewOffsetSec = 0;
+    }
+    setPreviewVolume(volume) {
+      if (this.previewGain) this.previewGain.gain.setTargetAtTime(clamp(volume, 0, 2), this.ctx.currentTime, 0.02);
+      if (this.previewOpts) this.previewOpts.volume = volume;
+    }
+    setPreviewRate(rate) {
+      if (this.previewSource && this.previewOpts) {
+        this.previewOffsetSec = this.previewPositionSec();
+        this.previewStartedAtCtx = this.ctx.currentTime;
+        this.previewSource.playbackRate.setTargetAtTime(clamp(rate, 0.1, 4), this.ctx.currentTime, 0.02);
+        this.previewOpts.rate = rate;
+      } else if (this.previewOpts) {
+        this.previewOpts.rate = rate;
+      }
+    }
+    stopPreviewSource() {
+      if (this.previewSource) {
+        this.previewSource.onended = null;
+        try {
+          this.previewSource.stop();
+        } catch {
+        }
+        this.previewSource.disconnect();
+        this.previewSource = null;
+      }
+      if (this.previewGain) {
+        this.previewGain.disconnect();
+        this.previewGain = null;
+      }
+    }
+    // ---- spatial source factory (used by Spatial panel) ----
+    createSpatialSource(clipId, channel) {
+      const buffer = this.buffers.get(clipId);
+      if (!buffer) return null;
+      void this.resume();
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const panner = this.ctx.createPanner();
+      panner.panningModel = "HRTF";
+      panner.distanceModel = "inverse";
+      const gain = this.ctx.createGain();
+      source.connect(gain);
+      gain.connect(panner);
+      panner.connect(this.channelInput(channel));
+      source.start();
+      return {
+        clipId,
+        panner,
+        gain,
+        setPosition: (x, y, z) => {
+          const t = this.ctx.currentTime;
+          if (panner.positionX) {
+            panner.positionX.setTargetAtTime(x, t, 0.03);
+            panner.positionY.setTargetAtTime(y, t, 0.03);
+            panner.positionZ.setTargetAtTime(z, t, 0.03);
+          } else {
+            panner.setPosition(x, y, z);
+          }
+        },
+        stop: () => {
+          try {
+            source.stop();
+          } catch {
+          }
+          source.disconnect();
+          gain.disconnect();
+          panner.disconnect();
+        }
+      };
+    }
+    setListenerPosition(x, y, z) {
+      const listener = this.ctx.listener;
+      const t = this.ctx.currentTime;
+      if (listener.positionX) {
+        listener.positionX.setTargetAtTime(x, t, 0.03);
+        listener.positionY.setTargetAtTime(y, t, 0.03);
+        listener.positionZ.setTargetAtTime(z, t, 0.03);
+        listener.forwardX.setTargetAtTime(0, t, 0.03);
+        listener.forwardY.setTargetAtTime(0, t, 0.03);
+        listener.forwardZ.setTargetAtTime(-1, t, 0.03);
+        listener.upX.setTargetAtTime(0, t, 0.03);
+        listener.upY.setTargetAtTime(1, t, 0.03);
+        listener.upZ.setTargetAtTime(0, t, 0.03);
+      } else {
+        listener.setPosition(x, y, z);
+        listener.setOrientation(0, 0, -1, 0, 1, 0);
+      }
+    }
+  };
+
+  // examples/simulated-game.ts
+  var engine = new AudioEngine();
+  var audio = new AudioEventEngine({ player: engine });
+  for (const def of SAMPLE_DEFS) {
+    engine.registerBuffer(def.id, engine.bufferFromPcm([def.synth(SAMPLE_RATE)], SAMPLE_RATE));
+  }
+  var starter = {
+    character_walk: { clips: ["sample-footstep"], cooldownMs: 220, pitchVariation: 0.08 },
+    character_attack: { clips: ["sample-voice-attack"], pitchVariation: 0.05 },
+    attack_active: { clips: ["sample-sword-swing"], pitchVariation: 0.06 },
+    hit_confirmed: { clips: ["sample-hit-impact", "sample-hit-critical"], cooldownMs: 90, pitchVariation: 0.07 },
+    character_hurt: { clips: ["sample-voice-hurt"], cooldownMs: 300 },
+    ui_click: { clips: ["sample-ui-click"] },
+    match_start: { clips: ["sample-match-start"] },
+    match_end: { clips: ["sample-ui-confirm"] }
+  };
+  for (const [event, cfg] of Object.entries(starter)) {
+    const a = audio.getAssignment(event);
+    a.clipIds = cfg.clips;
+    a.cooldownMs = cfg.cooldownMs ?? 0;
+    a.pitchVariation = cfg.pitchVariation ?? 0;
+    audio.setAssignment(a);
+  }
+  var logEl = document.getElementById("log");
+  function log(text) {
+    const line = document.createElement("div");
+    line.textContent = `${(/* @__PURE__ */ new Date()).toLocaleTimeString("en-GB")}  ${text}`;
+    logEl.prepend(line);
+  }
+  audio.onTrigger = (r) => log(`audio: ${r.status} ${r.event}${r.status === "played" ? ` \u2192 ${r.clipId} pitch ${r.pitch.toFixed(3)}\xD7` : ""}`);
+  var enemyHp = 100;
+  function gameAttack() {
+    void engine.resume();
+    audio.trigger("character_attack");
+    audio.trigger("attack_active");
+    const hit = Math.random() < 0.85;
+    window.setTimeout(() => {
+      if (hit) {
+        const damage = 12 + Math.round(Math.random() * 18);
+        enemyHp = Math.max(0, enemyHp - damage);
+        log(`game: hit landed, ${damage} damage, enemy HP ${enemyHp}`);
+        audio.trigger("hit_confirmed");
+        if (enemyHp === 0) {
+          log("game: enemy defeated \u2014 match over");
+          audio.trigger("match_end");
+          enemyHp = 100;
+        }
+      } else {
+        log("game: attack missed (no hit_confirmed event fired)");
+      }
+    }, 260);
+  }
+  document.getElementById("btn-attack").addEventListener("click", gameAttack);
+  document.getElementById("btn-walk").addEventListener("click", () => {
+    void engine.resume();
+    for (let i = 0; i < 4; i++) window.setTimeout(() => audio.trigger("character_walk"), i * 380);
+  });
+  document.getElementById("btn-hurt").addEventListener("click", () => {
+    void engine.resume();
+    log("game: player took damage");
+    audio.trigger("character_hurt");
+  });
+  document.getElementById("btn-start").addEventListener("click", () => {
+    void engine.resume();
+    enemyHp = 100;
+    log("game: match started");
+    audio.trigger("match_start");
+  });
+  log("Simulated game ready. Audio library loaded without the studio UI.");
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "sample-sword-swing",
+    "file": "sword-swing.wav",
+    "name": "Sword Swing",
+    "category": "weapon-attacks",
+    "tags": [
+      "sword",
+      "whoosh",
+      "melee"
+    ],
+    "durationSec": 0.45,
+    "loopable": false,
+    "bytes": 39734,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-heavy-swing",
+    "file": "heavy-swing.wav",
+    "name": "Heavy Weapon Swing",
+    "category": "weapon-attacks",
+    "tags": [
+      "axe",
+      "heavy",
+      "whoosh"
+    ],
+    "durationSec": 0.7,
+    "loopable": false,
+    "bytes": 61784,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-hit-impact",
+    "file": "hit-impact.wav",
+    "name": "Hit Impact",
+    "category": "hit-impacts",
+    "tags": [
+      "hit",
+      "thump",
+      "melee"
+    ],
+    "durationSec": 0.35,
+    "loopable": false,
+    "bytes": 30914,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-hit-critical",
+    "file": "hit-critical.wav",
+    "name": "Critical Hit Ring",
+    "category": "hit-impacts",
+    "tags": [
+      "critical",
+      "metal",
+      "ring"
+    ],
+    "durationSec": 0.6,
+    "loopable": false,
+    "bytes": 52964,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-knockdown-thud",
+    "file": "knockdown-thud.wav",
+    "name": "Knockdown Thud",
+    "category": "hit-impacts",
+    "tags": [
+      "knockdown",
+      "fall",
+      "ground"
+    ],
+    "durationSec": 0.65,
+    "loopable": false,
+    "bytes": 57374,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-skill-charge",
+    "file": "skill-charge.wav",
+    "name": "Skill Charge",
+    "category": "skill-effects",
+    "tags": [
+      "charge",
+      "rising",
+      "magic"
+    ],
+    "durationSec": 0.9,
+    "loopable": false,
+    "bytes": 79424,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-skill-cast",
+    "file": "skill-cast.wav",
+    "name": "Skill Cast Burst",
+    "category": "skill-effects",
+    "tags": [
+      "cast",
+      "burst",
+      "magic"
+    ],
+    "durationSec": 0.8,
+    "loopable": false,
+    "bytes": 70604,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-voice-attack",
+    "file": "voice-attack.wav",
+    "name": "Attack Shout (abstract)",
+    "category": "character-voices",
+    "tags": [
+      "voice",
+      "shout",
+      "attack"
+    ],
+    "durationSec": 0.38,
+    "loopable": false,
+    "bytes": 33560,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-voice-hurt",
+    "file": "voice-hurt.wav",
+    "name": "Hurt Grunt (abstract)",
+    "category": "character-voices",
+    "tags": [
+      "voice",
+      "hurt",
+      "grunt"
+    ],
+    "durationSec": 0.3,
+    "loopable": false,
+    "bytes": 26504,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-footstep",
+    "file": "footstep.wav",
+    "name": "Footstep (dirt)",
+    "category": "movement-footsteps",
+    "tags": [
+      "step",
+      "walk",
+      "dirt"
+    ],
+    "durationSec": 0.18,
+    "loopable": false,
+    "bytes": 15920,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-ui-click",
+    "file": "ui-click.wav",
+    "name": "UI Click",
+    "category": "ui-sounds",
+    "tags": [
+      "ui",
+      "click",
+      "button"
+    ],
+    "durationSec": 0.09,
+    "loopable": false,
+    "bytes": 7982,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-ui-confirm",
+    "file": "ui-confirm.wav",
+    "name": "UI Confirm",
+    "category": "ui-sounds",
+    "tags": [
+      "ui",
+      "confirm",
+      "accept"
+    ],
+    "durationSec": 0.35,
+    "loopable": false,
+    "bytes": 30914,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-match-start",
+    "file": "match-start.wav",
+    "name": "Match Start Sting",
+    "category": "ui-sounds",
+    "tags": [
+      "match",
+      "start",
+      "sting"
+    ],
+    "durationSec": 1.2,
+    "loopable": false,
+    "bytes": 105884,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-ambient-wind",
+    "file": "ambient-wind.wav",
+    "name": "Ambient Wind Loop",
+    "category": "environment",
+    "tags": [
+      "wind",
+      "ambient",
+      "loop"
+    ],
+    "durationSec": 3.75,
+    "loopable": true,
+    "bytes": 330794,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  },
+  {
+    "id": "sample-music-loop",
+    "file": "music-loop.wav",
+    "name": "Menu Music Loop (pentatonic)",
+    "category": "background-music",
+    "tags": [
+      "music",
+      "menu",
+      "loop"
+    ],
+    "durationSec": 8,
+    "loopable": true,
+    "bytes": 705644,
+    "source": "Procedurally synthesized in src/lib/synth.ts for MUSE-11",
+    "license": "CC0-style dedication by the project (see docs/SAMPLE-LICENSE.md)"
+  }
+]

@@ -1,0 +1,490 @@
+{
+  "format": "muse11-audio-manifest",
+  "version": 1,
+  "exportedAt": "2026-12-16T04:22:57.251Z",
+  "clips": [
+    {
+      "id": "imported-mxpmjuqk-1",
+      "name": "fixture-import-tone",
+      "category": "skill-effects",
+      "tags": [],
+      "favorite": false,
+      "sourceName": "fixture-import-tone.wav",
+      "format": "wav",
+      "sizeBytes": 52964,
+      "durationSec": 0.6,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "imported"
+    },
+    {
+      "id": "sample-sword-swing",
+      "name": "Sword Swing",
+      "category": "weapon-attacks",
+      "tags": [
+        "sword",
+        "whoosh",
+        "melee"
+      ],
+      "favorite": false,
+      "sourceName": "sword-swing.wav",
+      "format": "wav",
+      "sizeBytes": 39734,
+      "durationSec": 0.45,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-heavy-swing",
+      "name": "Heavy Weapon Swing",
+      "category": "weapon-attacks",
+      "tags": [
+        "axe",
+        "heavy",
+        "whoosh"
+      ],
+      "favorite": false,
+      "sourceName": "heavy-swing.wav",
+      "format": "wav",
+      "sizeBytes": 61784,
+      "durationSec": 0.7,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-hit-impact",
+      "name": "Hit Impact",
+      "category": "hit-impacts",
+      "tags": [
+        "hit",
+        "thump",
+        "melee"
+      ],
+      "favorite": false,
+      "sourceName": "hit-impact.wav",
+      "format": "wav",
+      "sizeBytes": 30914,
+      "durationSec": 0.35,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-hit-critical",
+      "name": "Critical Hit Ring",
+      "category": "hit-impacts",
+      "tags": [
+        "critical",
+        "metal",
+        "ring"
+      ],
+      "favorite": false,
+      "sourceName": "hit-critical.wav",
+      "format": "wav",
+      "sizeBytes": 52964,
+      "durationSec": 0.6,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-knockdown-thud",
+      "name": "Knockdown Thud",
+      "category": "hit-impacts",
+      "tags": [
+        "knockdown",
+        "fall",
+        "ground"
+      ],
+      "favorite": false,
+      "sourceName": "knockdown-thud.wav",
+      "format": "wav",
+      "sizeBytes": 57374,
+      "durationSec": 0.65,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-skill-charge",
+      "name": "Skill Charge",
+      "category": "skill-effects",
+      "tags": [
+        "charge",
+        "rising",
+        "magic"
+      ],
+      "favorite": false,
+      "sourceName": "skill-charge.wav",
+      "format": "wav",
+      "sizeBytes": 79424,
+      "durationSec": 0.9,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-skill-cast",
+      "name": "Skill Cast Burst",
+      "category": "skill-effects",
+      "tags": [
+        "cast",
+        "burst",
+        "magic"
+      ],
+      "favorite": false,
+      "sourceName": "skill-cast.wav",
+      "format": "wav",
+      "sizeBytes": 70604,
+      "durationSec": 0.8,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-voice-attack",
+      "name": "Attack Shout (abstract)",
+      "category": "character-voices",
+      "tags": [
+        "voice",
+        "shout",
+        "attack"
+      ],
+      "favorite": false,
+      "sourceName": "voice-attack.wav",
+      "format": "wav",
+      "sizeBytes": 33560,
+      "durationSec": 0.38,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-voice-hurt",
+      "name": "Hurt Grunt (abstract)",
+      "category": "character-voices",
+      "tags": [
+        "voice",
+        "hurt",
+        "grunt"
+      ],
+      "favorite": false,
+      "sourceName": "voice-hurt.wav",
+      "format": "wav",
+      "sizeBytes": 26504,
+      "durationSec": 0.3,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-footstep",
+      "name": "Footstep (dirt)",
+      "category": "movement-footsteps",
+      "tags": [
+        "step",
+        "walk",
+        "dirt"
+      ],
+      "favorite": false,
+      "sourceName": "footstep.wav",
+      "format": "wav",
+      "sizeBytes": 15920,
+      "durationSec": 0.18,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-ui-click",
+      "name": "UI Click",
+      "category": "ui-sounds",
+      "tags": [
+        "ui",
+        "click",
+        "button"
+      ],
+      "favorite": false,
+      "sourceName": "ui-click.wav",
+      "format": "wav",
+      "sizeBytes": 7982,
+      "durationSec": 0.09,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-ui-confirm",
+      "name": "UI Confirm",
+      "category": "ui-sounds",
+      "tags": [
+        "ui",
+        "confirm",
+        "accept"
+      ],
+      "favorite": false,
+      "sourceName": "ui-confirm.wav",
+      "format": "wav",
+      "sizeBytes": 30914,
+      "durationSec": 0.35,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-match-start",
+      "name": "Match Start Sting",
+      "category": "ui-sounds",
+      "tags": [
+        "match",
+        "start",
+        "sting"
+      ],
+      "favorite": false,
+      "sourceName": "match-start.wav",
+      "format": "wav",
+      "sizeBytes": 105884,
+      "durationSec": 1.2,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-ambient-wind",
+      "name": "Ambient Wind Loop",
+      "category": "environment",
+      "tags": [
+        "wind",
+        "ambient",
+        "loop"
+      ],
+      "favorite": false,
+      "sourceName": "ambient-wind.wav",
+      "format": "wav",
+      "sizeBytes": 330794,
+      "durationSec": 3.75,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    },
+    {
+      "id": "sample-music-loop",
+      "name": "Menu Music Loop (pentatonic)",
+      "category": "background-music",
+      "tags": [
+        "music",
+        "menu",
+        "loop"
+      ],
+      "favorite": false,
+      "sourceName": "music-loop.wav",
+      "format": "wav",
+      "sizeBytes": 705644,
+      "durationSec": 8,
+      "sampleRate": 44100,
+      "channels": 1,
+      "origin": "sample"
+    }
+  ],
+  "events": [
+    {
+      "event": "character_idle",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_walk",
+      "clipIds": [
+        "sample-footstep"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.08,
+      "cooldownMs": 220,
+      "channel": "character"
+    },
+    {
+      "event": "character_attack",
+      "clipIds": [
+        "sample-voice-attack"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.05,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_start",
+      "clipIds": [
+        "sample-skill-charge"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "attack_active",
+      "clipIds": [
+        "sample-sword-swing"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.06,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "hit_confirmed",
+      "clipIds": [
+        "sample-hit-impact"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.07,
+      "cooldownMs": 90,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_recovery",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "skill_finished",
+      "clipIds": [
+        "sample-skill-cast"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "sfx"
+    },
+    {
+      "event": "character_hurt",
+      "clipIds": [
+        "sample-voice-hurt"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0.06,
+      "cooldownMs": 300,
+      "channel": "character"
+    },
+    {
+      "event": "character_knockdown",
+      "clipIds": [
+        "sample-knockdown-thud"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_getup",
+      "clipIds": [],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "character_death",
+      "clipIds": [
+        "sample-knockdown-thud"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "character"
+    },
+    {
+      "event": "ui_click",
+      "clipIds": [
+        "sample-ui-click"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 5000,
+      "channel": "ui"
+    },
+    {
+      "event": "match_start",
+      "clipIds": [
+        "sample-match-start"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "ui"
+    },
+    {
+      "event": "match_end",
+      "clipIds": [
+        "sample-ui-confirm"
+      ],
+      "volume": 1,
+      "pitch": 1,
+      "pitchVariation": 0,
+      "cooldownMs": 0,
+      "channel": "ui"
+    }
+  ],
+  "mixer": {
+    "master": {
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    "music": {
+      "volume": 0.9,
+      "muted": false,
+      "solo": false
+    },
+    "sfx": {
+      "volume": 0.9,
+      "muted": false,
+      "solo": false
+    },
+    "character": {
+      "volume": 0.9,
+      "muted": false,
+      "solo": false
+    },
+    "environment": {
+      "volume": 0.9,
+      "muted": false,
+      "solo": false
+    },
+    "ui": {
+      "volume": 0.9,
+      "muted": false,
+      "solo": false
+    }
+  },
+  "spatial": {
+    "refDistance": 2,
+    "maxDistance": 40,
+    "rolloffFactor": 1,
+    "distanceModel": "inverse"
+  }
+}
